@@ -5,23 +5,21 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     database_url: str = "sqlite:///./flykuber.db"
-    secret_key: str = "dev-secret-key-change-in-production"
+    secret_key: str = "CHANGE_ME"
     access_token_expire_minutes: int = 525600  # 365 days — session persists until logout
     cors_origins: str = "http://localhost:5173"
 
-    # SMTP — authenticate as info@flykuber.com
-    smtp_host: str = "smtp.gmail.com"
+    smtp_host: str = "smtp.example.com"
     smtp_port: int = 587
-    smtp_username: str = "info@flykuber.com"
+    smtp_username: str = ""
     smtp_password: str = ""
-    smtp_from_email: str = "info@flykuber.com"
+    smtp_from_email: str = ""
     smtp_from_name: str = "Fly Kuber"
     smtp_use_tls: bool = True
 
-    # SOP notification targets
-    sales_email: str = "sales@flykuber.com"
-    reservation_email: str = "reservation@flykuber.com"
-    admin_email: str = "admin@flykuber.com"
+    sales_email: str = ""
+    reservation_email: str = ""
+    admin_email: str = ""
 
     # OTP
     dev_expose_otp: bool = True

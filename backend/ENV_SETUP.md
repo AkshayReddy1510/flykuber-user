@@ -36,23 +36,25 @@ cp .env.example .env
 
 Open `backend/.env` and fill in secrets. **Never commit `.env`.** Only `.env.example` belongs in git.
 
+Set real SMTP credentials and notification addresses **only** in your local `.env`.
+
 ### 3. Variable reference
 
 | Variable | Required | Example / default | Description |
 |----------|----------|-------------------|-------------|
-| `DATABASE_URL` | Yes | `postgresql://flykuber:flykuber@localhost:5432/flykuber` | Postgres connection string (matches `docker-compose.yml`) |
-| `SECRET_KEY` | Yes | `dev-secret-key-change-in-production` | JWT / app secret. **Change for any shared or production use** |
+| `DATABASE_URL` | Yes | `postgresql://USER:PASSWORD@localhost:5432/flykuber` | Postgres connection string (match your local `docker-compose.yml`) |
+| `SECRET_KEY` | Yes | `CHANGE_ME` | JWT / app secret. **Change for any shared or production use** |
 | `CORS_ORIGINS` | Yes | `http://localhost:5173` | Allowed frontend origin(s), comma-separated if multiple |
-| `SMTP_HOST` | Yes (for OTP/email) | `smtp.gmail.com` | SMTP server host |
+| `SMTP_HOST` | Yes (for OTP/email) | `smtp.example.com` | SMTP server host |
 | `SMTP_PORT` | Yes | `587` | SMTP port |
-| `SMTP_USERNAME` | Yes | `info@flykuber.com` | SMTP login user |
-| `SMTP_PASSWORD` | Yes (for real email) | *(empty in example)* | App password / SMTP secret — **must be filled by the team** |
-| `SMTP_FROM_EMAIL` | Yes | `info@flykuber.com` | From address on outgoing mail |
+| `SMTP_USERNAME` | Yes | *(empty in example)* | SMTP login user — set in local `.env` |
+| `SMTP_PASSWORD` | Yes (for real email) | *(empty in example)* | SMTP secret — set in local `.env` |
+| `SMTP_FROM_EMAIL` | Yes | *(empty in example)* | From address — set in local `.env` |
 | `SMTP_FROM_NAME` | Yes | `Fly Kuber` | From display name |
 | `SMTP_USE_TLS` | Yes | `true` | Use STARTTLS |
-| `SALES_EMAIL` | Yes | `sales@flykuber.com` | SOP / booking notification target |
-| `RESERVATION_EMAIL` | Yes | `reservation@flykuber.com` | SOP / booking notification target |
-| `ADMIN_EMAIL` | Yes | `admin@flykuber.com` | Admin notification target |
+| `SALES_EMAIL` | Yes | *(empty in example)* | Sales notification target — set in local `.env` |
+| `RESERVATION_EMAIL` | Yes | *(empty in example)* | Reservations notification target — set in local `.env` |
+| `ADMIN_EMAIL` | Yes | *(empty in example)* | Admin notification target — set in local `.env` |
 | `OTP_EXPIRE_MINUTES` | Yes | `10` | Registration OTP lifetime |
 | `OTP_MAX_ATTEMPTS` | Yes | `5` | Max OTP verify attempts |
 | `OTP_RESEND_COOLDOWN_SECONDS` | Yes | `60` | Wait time before OTP resend |
@@ -60,28 +62,28 @@ Open `backend/.env` and fill in secrets. **Never commit `.env`.** Only `.env.exa
 
 ### What the team must supply
 
-- `SMTP_PASSWORD` — without this, registration OTP email will not send
+- `SMTP_PASSWORD` and mailbox fields — without these, registration OTP email will not send
 - A strong `SECRET_KEY` for staging/production
-- Correct notification addresses if different from the examples
+- Notification addresses in local `.env` (never commit them)
 
 ### Sample `.env` (placeholders only)
 
 ```env
-DATABASE_URL=postgresql://flykuber:flykuber@localhost:5432/flykuber
-SECRET_KEY=dev-secret-key-change-in-production
+DATABASE_URL=postgresql://USER:PASSWORD@localhost:5432/flykuber
+SECRET_KEY=CHANGE_ME
 CORS_ORIGINS=http://localhost:5173
 
-SMTP_HOST=smtp.gmail.com
+SMTP_HOST=smtp.example.com
 SMTP_PORT=587
-SMTP_USERNAME=info@flykuber.com
+SMTP_USERNAME=
 SMTP_PASSWORD=
-SMTP_FROM_EMAIL=info@flykuber.com
+SMTP_FROM_EMAIL=
 SMTP_FROM_NAME=Fly Kuber
 SMTP_USE_TLS=true
 
-SALES_EMAIL=sales@flykuber.com
-RESERVATION_EMAIL=reservation@flykuber.com
-ADMIN_EMAIL=admin@flykuber.com
+SALES_EMAIL=
+RESERVATION_EMAIL=
+ADMIN_EMAIL=
 
 OTP_EXPIRE_MINUTES=10
 OTP_MAX_ATTEMPTS=5

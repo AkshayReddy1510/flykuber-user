@@ -147,14 +147,21 @@ def contact_enquiry_to_info(
 def booking_cancelled_to_customer(
     full_name: str,
     booking_id: str,
+    contact_email: str = "",
 ) -> tuple[str, str, str]:
     subject = f"Booking {booking_id} could not be confirmed"
+    contact_line = (
+        f" or contact {contact_email}" if contact_email else ""
+    )
+    contact_html = (
+        f" or contact {contact_email}" if contact_email else ""
+    )
     text = (
         f"Hello {full_name},\n\n"
         f"We were unable to confirm booking {booking_id}. "
         "The booking has been cancelled.\n\n"
-        "If you still wish to travel with us, please submit a new booking request "
-        "or contact info@flykuber.com.\n\n"
+        "If you still wish to travel with us, please submit a new booking request"
+        f"{contact_line}.\n\n"
         "— Fly Kuber"
     )
     html = f"""\
@@ -162,7 +169,7 @@ def booking_cancelled_to_customer(
   <body style="font-family: Georgia, serif; color: #1a1a1a; line-height: 1.5;">
     <p>Hello {full_name},</p>
     <p>We were unable to confirm booking <strong>{booking_id}</strong>. The booking has been cancelled.</p>
-    <p>If you still wish to travel with us, please submit a new booking request or contact info@flykuber.com.</p>
+    <p>If you still wish to travel with us, please submit a new booking request{contact_html}.</p>
     <p>— Fly Kuber</p>
   </body>
 </html>

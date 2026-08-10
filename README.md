@@ -1,4 +1,4 @@
-# Fly Kuber — Helicopter Pilgrimages
+﻿# Fly Kuber — Helicopter Pilgrimages
 
 Full-stack booking platform: **React (TypeScript)** frontend + **Python FastAPI** backend + **PostgreSQL**.
 
@@ -35,7 +35,7 @@ alembic upgrade head
 uvicorn app.main:app --reload --port 8000
 ```
 
-Seed data (packages, partners) runs automatically on first startup.
+Fill secrets and mailbox addresses in **local** `backend/.env` only. Never commit `.env`. See `backend/ENV_SETUP.md`.
 
 ### 3. Frontend
 
@@ -52,20 +52,4 @@ npm run dev
 
 Register with your real email — a verification OTP is sent to that inbox. After verifying, sign in with the same email and password.
 
-SMTP must be configured in `backend/.env` for registration OTP delivery. See `backend/ENV_SETUP.md`.
-
-## API overview
-
-| Endpoint | Description |
-|----------|-------------|
-| POST `/api/auth/register` | Register + get Customer ID |
-| POST `/api/auth/login` | Login |
-| GET `/api/packages` | List published packages |
-| GET `/api/partners` | Partner logos |
-| POST `/api/contact` | Contact form |
-| POST `/api/bookings` | Create booking |
-| GET `/api/bookings` | List/filter bookings |
-| GET `/api/bookings/by-code/{code}` | Get booking by BK- code |
-| PATCH `/api/bookings/by-code/{code}/status` | Customer cancel only (`cancelled`) |
-| GET `/api/profile` | User profile |
-| PUT `/api/profile` | Update profile |
+SMTP must be configured in `backend/.env` for registration OTP delivery.

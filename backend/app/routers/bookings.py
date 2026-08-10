@@ -107,7 +107,11 @@ async def _notify_customer_booking_cancelled(
     email: str,
     booking_id: str,
 ) -> None:
-    subject, html, text = email_templates.booking_cancelled_to_customer(full_name, booking_id)
+    subject, html, text = email_templates.booking_cancelled_to_customer(
+        full_name,
+        booking_id,
+        contact_email=settings.smtp_from_email,
+    )
     try:
         await send_email(email, subject, html, text)
     except EmailSendError:
