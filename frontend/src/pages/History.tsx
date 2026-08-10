@@ -38,9 +38,9 @@ export default function History() {
           <input placeholder="Search booking ID or package..." value={search} onChange={(e) => setSearch(e.target.value)}
             className="rounded-md border border-white/10 bg-card px-3 py-2 text-sm text-white outline-none focus:border-gold" />
           <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)}
-            className="rounded-md border border-white/10 bg-card px-3 py-2 text-sm text-white" />
+            className="min-w-[10.5rem] rounded-md border border-white/10 bg-card px-3 py-2 text-sm text-white" />
           <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)}
-            className="rounded-md border border-white/10 bg-card px-3 py-2 text-sm text-white" />
+            className="min-w-[10.5rem] rounded-md border border-white/10 bg-card px-3 py-2 text-sm text-white" />
           <button onClick={load} className="rounded-md bg-gold px-4 py-2 text-sm font-semibold text-bg">Search</button>
         </div>
 

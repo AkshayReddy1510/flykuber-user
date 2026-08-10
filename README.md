@@ -48,13 +48,11 @@ npm run dev
 - App: http://localhost:5173
 - API docs: http://localhost:8000/docs
 
-Copy `backend/.env.example` to `backend/.env` and configure SMTP before registration OTP will work. Never commit `.env`.
-
-The admin application lives in a separate private repository: [flykuber-admin](https://github.com/AkshayReddy1510/flykuber-admin).
-
 ## Account access
 
 Register with your real email — a verification OTP is sent to that inbox. After verifying, sign in with the same email and password.
+
+SMTP must be configured in `backend/.env` for registration OTP delivery. See `backend/ENV_SETUP.md`.
 
 ## API overview
 

@@ -486,9 +486,10 @@ export default function Book() {
                         </td>
                         <td className="px-1 py-2">
                           <input
+                            type="date"
+                            required
                             value={row.date_of_birth}
                             onChange={(e) => updatePassenger(index, 'date_of_birth', e.target.value)}
-                            placeholder="Date of Birth"
                             className={inputClass}
                           />
                         </td>

@@ -114,6 +114,7 @@ class Booking(Base):
     status: Mapped[str] = mapped_column(String(20), default=BookingStatus.REQUESTED.value, nullable=False)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     payment_link: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    transaction_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     user: Mapped["User"] = relationship("User", back_populates="bookings")

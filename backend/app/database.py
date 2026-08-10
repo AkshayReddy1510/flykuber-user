@@ -78,6 +78,7 @@ def ensure_schema() -> None:
         ("address_correspondence", "TEXT"),
         ("additional_requirement", "TEXT"),
         ("payment_link", "VARCHAR(1000)"),
+        ("transaction_id", "VARCHAR(255)"),
     ]
     missing = [(name, ddl) for name, ddl in booking_alters if name not in booking_columns]
     if missing:

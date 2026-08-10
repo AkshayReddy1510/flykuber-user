@@ -190,6 +190,7 @@ class BookingResponse(BaseModel):
     status: BookingStatusLiteral
     notes: str | None
     payment_link: str | None = None
+    transaction_id: str | None = None
     passenger_details: list[PassengerResponse] = []
     created_at: datetime
 
