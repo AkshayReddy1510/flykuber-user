@@ -1,0 +1,19 @@
+﻿services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: flykuber-db
+    environment:
+      POSTGRES_USER: flykuber
+      POSTGRES_PASSWORD: flykuber
+      POSTGRES_DB: flykuber
+    ports:
+      - "5432:5432"
+    volumes:
+      - flykuber_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flykuber -d flykuber"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+volumes:
+  flykuber_pgdata:
