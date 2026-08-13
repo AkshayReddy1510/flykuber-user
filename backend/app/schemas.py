@@ -110,6 +110,7 @@ class PassengerCreate(BaseModel):
     gender: str = Field(min_length=1)
     age: str = Field(min_length=1)
     contact_no: str = Field(min_length=1)
+    photo_id_type: str = Field(default="Aadhar Card", min_length=1)
     aadhar_no: str = Field(min_length=1)
     date_of_birth: str = Field(min_length=1)
     address: str = Field(min_length=1)
@@ -126,6 +127,7 @@ class PassengerResponse(BaseModel):
     gender: str
     age: str
     contact_no: str
+    photo_id_type: str = "Aadhar Card"
     aadhar_no: str
     date_of_birth: str
     address: str
@@ -191,6 +193,14 @@ class BookingResponse(BaseModel):
     notes: str | None
     payment_link: str | None = None
     transaction_id: str | None = None
+    bank_account_name: str | None = None
+    bank_account_number: str | None = None
+    bank_ifsc: str | None = None
+    bank_name: str | None = None
+    bank_branch: str | None = None
+    upi_id: str | None = None
+    deposit_amount: int | None = None
+    balance_amount: int | None = None
     passenger_details: list[PassengerResponse] = []
     created_at: datetime
 
@@ -206,6 +216,28 @@ class BookingSummary(BaseModel):
 
 class BookingStatusUpdate(BaseModel):
     status: BookingStatusLiteral | None = None
+
+
+class TransactionIdUpdate(BaseModel):
+    transaction_id: str = Field(min_length=1)
+
+
+class NotificationResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    user_id: int
+    title: str
+    body: str
+    event_type: str
+    booking_id: int | None = None
+    booking_code: str | None = None
+    read_at: datetime | None = None
+    created_at: datetime
+
+
+class UnreadCountResponse(BaseModel):
+    unread: int
 
 
 class ProfileUpdate(BaseModel):

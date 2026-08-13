@@ -31,7 +31,16 @@ export default function BookingConfirmed() {
             <p className="mt-2"><span className="text-muted">Lead traveler:</span> {booking.traveler_name}</p>
             <p className="mt-2"><span className="text-muted">Passengers:</span> {booking.passengers}</p>
             <p className="mt-2"><span className="text-muted">Amount:</span> ₹{booking.amount.toLocaleString('en-IN')}</p>
+            {booking.deposit_amount != null && (
+              <p className="mt-2 text-muted">
+                Advance (25%): ₹{booking.deposit_amount.toLocaleString('en-IN')} · Remaining on or before check-in: ₹
+                {(booking.balance_amount ?? 0).toLocaleString('en-IN')}
+              </p>
+            )}
           </div>
+          <p className="mt-4 text-sm text-muted">
+            Your request is received. Bank details for the 25% advance will be emailed, and you can paste the transaction ID under Track Bookings.
+          </p>
           <div className="mt-6 flex justify-center">
             <StatusPills current={booking.status} />
           </div>
