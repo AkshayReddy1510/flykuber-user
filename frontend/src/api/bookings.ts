@@ -38,3 +38,10 @@ export const cancelBooking = (id: string | number) => {
   const path = isBookingCode(id) ? `/bookings/by-code/${id}/status` : `/bookings/${id}/status`
   return api.patch<Booking>(path, { status: 'cancelled' }).then((r) => r.data)
 }
+
+export const submitTransactionId = (id: string | number, transaction_id: string) => {
+  const path = isBookingCode(id)
+    ? `/bookings/by-code/${id}/transaction-id`
+    : `/bookings/${id}/transaction-id`
+  return api.patch<Booking>(path, { transaction_id }).then((r) => r.data)
+}

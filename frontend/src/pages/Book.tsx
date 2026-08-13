@@ -20,6 +20,7 @@ const emptyPassenger = (): PassengerRow => ({
   gender: 'Male',
   age: '',
   contact_no: '',
+  photo_id_type: 'Aadhar Card',
   aadhar_no: '',
   date_of_birth: '',
   address: '',
@@ -152,8 +153,8 @@ export default function Book() {
       if (!row.full_name.trim() || !row.last_name.trim()) {
         return `Passenger ${i + 1}: full name and last name are required.`
       }
-      if (!row.age.trim() || !row.contact_no.trim() || !row.aadhar_no.trim()) {
-        return `Passenger ${i + 1}: age, contact no, and Aadhar no are required.`
+      if (!row.age.trim() || !row.contact_no.trim() || !row.aadhar_no.trim() || !row.photo_id_type.trim()) {
+        return `Passenger ${i + 1}: age, contact no, photo ID type, and photo ID number are required.`
       }
       if (!row.date_of_birth.trim() || !row.address.trim()) {
         return `Passenger ${i + 1}: date of birth and address are required.`
@@ -198,6 +199,7 @@ export default function Book() {
           age: row.age.trim(),
           contact_no: row.contact_no.trim(),
           aadhar_no: row.aadhar_no.trim(),
+          photo_id_type: row.photo_id_type,
           date_of_birth: row.date_of_birth.trim(),
           address: row.address.trim(),
           weight: row.weight.trim(),
@@ -261,7 +263,7 @@ export default function Book() {
             </div>
 
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
+              <div className="min-w-0">
                 <label className={labelClass}>Tour Starting Date {requiredMark}</label>
                 <input
                   type="date"
@@ -408,7 +410,7 @@ export default function Book() {
             </p>
 
             <div className="mt-4 overflow-x-auto">
-              <table className="min-w-[1200px] w-full border-collapse text-sm">
+              <table className="min-w-[1400px] w-full border-collapse text-sm">
                 <thead>
                   <tr className="bg-sky-800 text-left text-white">
                     <th className="px-2 py-2">SN</th>
@@ -417,7 +419,8 @@ export default function Book() {
                     <th className="px-2 py-2">M/F</th>
                     <th className="px-2 py-2">Age</th>
                     <th className="px-2 py-2">Contact No</th>
-                    <th className="px-2 py-2">Aadhar No</th>
+                    <th className="px-2 py-2">Photo ID Type</th>
+                    <th className="px-2 py-2">Photo ID Number</th>
                     <th className="px-2 py-2">Date of Birth</th>
                     <th className="px-2 py-2">Address</th>
                     <th className="px-2 py-2">Weight</th>
@@ -477,14 +480,25 @@ export default function Book() {
                           />
                         </td>
                         <td className="px-1 py-2">
+                          <select
+                            value={row.photo_id_type}
+                            onChange={(e) => updatePassenger(index, 'photo_id_type', e.target.value)}
+                            className={inputClass}
+                          >
+                            {PHOTO_ID_OPTIONS.map((opt) => (
+                              <option key={opt} value={opt}>{opt}</option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="px-1 py-2">
                           <input
                             value={row.aadhar_no}
                             onChange={(e) => updatePassenger(index, 'aadhar_no', e.target.value)}
-                            placeholder="Aadhar No"
+                            placeholder="Photo ID number"
                             className={inputClass}
                           />
                         </td>
-                        <td className="px-1 py-2">
+                        <td className="min-w-0 px-1 py-2">
                           <input
                             type="date"
                             required

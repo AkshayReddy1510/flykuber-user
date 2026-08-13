@@ -115,6 +115,14 @@ class Booking(Base):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     payment_link: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     transaction_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    bank_account_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    bank_account_number: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    bank_ifsc: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    bank_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    bank_branch: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    upi_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    deposit_amount: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    balance_amount: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     user: Mapped["User"] = relationship("User", back_populates="bookings")
@@ -138,6 +146,7 @@ class BookingPassenger(Base):
     gender: Mapped[str] = mapped_column(String(20), nullable=False)
     age: Mapped[str] = mapped_column(String(20), nullable=False)
     contact_no: Mapped[str] = mapped_column(String(30), nullable=False)
+    photo_id_type: Mapped[str] = mapped_column(String(50), default="Aadhar Card", nullable=False)
     aadhar_no: Mapped[str] = mapped_column(String(50), nullable=False)
     date_of_birth: Mapped[str] = mapped_column(String(30), nullable=False)
     address: Mapped[str] = mapped_column(Text, nullable=False)
@@ -171,6 +180,20 @@ class EmailOtp(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     used: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Notification(Base):
+    __tablename__ = "notifications"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    event_type: Mapped[str] = mapped_column(String(80), nullable=False)
+    booking_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    booking_code: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

@@ -144,6 +144,83 @@ def contact_enquiry_to_info(
     return subject, html, text
 
 
+def booking_received_to_customer(
+    full_name: str,
+    booking_id: str,
+    package_name: str,
+    travel_date: str,
+    amount: int,
+    contact_email: str = "",
+) -> tuple[str, str, str]:
+    subject = f"Booking request received: {booking_id}"
+    sig = f"\n{contact_email}" if contact_email else ""
+    sig_html = f"<br/>{contact_email}" if contact_email else ""
+    text = (
+        f"Hello {full_name},\n\n"
+        f"We have received your booking request {booking_id}.\n\n"
+        f"Package: {package_name}\n"
+        f"Travel date: {travel_date}\n"
+        f"Amount: ₹{amount}\n\n"
+        "Our team will review the request and send bank details for a 25% advance payment.\n"
+        "You can track status in the Fly Kuber portal.\n\n"
+        f"— Fly Kuber{sig}"
+    )
+    html = f"""\
+<html>
+  <body style="font-family: Georgia, serif; color: #1a1a1a; line-height: 1.5;">
+    <p>Hello {full_name},</p>
+    <p>We have received your booking request <strong>{booking_id}</strong>.</p>
+    <ul>
+      <li><strong>Package:</strong> {package_name}</li>
+      <li><strong>Travel date:</strong> {travel_date}</li>
+      <li><strong>Amount:</strong> ₹{amount}</li>
+    </ul>
+    <p>Our team will review the request and send bank details for a 25% advance payment.</p>
+    <p>You can track status in the Fly Kuber portal.</p>
+    <p>— Fly Kuber{sig_html}</p>
+  </body>
+</html>
+"""
+    return subject, html, text
+
+
+def transaction_id_to_admin(
+    booking_id: str,
+    customer_name: str,
+    customer_email: str,
+    transaction_id: str,
+    amount: int,
+    deposit_amount: int | None,
+) -> tuple[str, str, str]:
+    subject = f"Payment UTR submitted for booking {booking_id}"
+    deposit_display = deposit_amount if deposit_amount is not None else amount
+    text = (
+        f"A customer submitted a payment transaction ID.\n\n"
+        f"Booking ID: {booking_id}\n"
+        f"Customer: {customer_name} ({customer_email})\n"
+        f"Transaction ID: {transaction_id}\n"
+        f"Package amount: ₹{amount}\n"
+        f"Advance due (25%): ₹{deposit_display}\n\n"
+        "Review the booking in the admin console and approve if payment is verified.\n"
+    )
+    html = f"""\
+<html>
+  <body style="font-family: Georgia, serif; color: #1a1a1a; line-height: 1.5;">
+    <p>A customer submitted a payment transaction ID.</p>
+    <ul>
+      <li><strong>Booking ID:</strong> {booking_id}</li>
+      <li><strong>Customer:</strong> {customer_name} ({customer_email})</li>
+      <li><strong>Transaction ID:</strong> {transaction_id}</li>
+      <li><strong>Package amount:</strong> ₹{amount}</li>
+      <li><strong>Advance due (25%):</strong> ₹{deposit_display}</li>
+    </ul>
+    <p>Review the booking in the admin console and approve if payment is verified.</p>
+  </body>
+</html>
+"""
+    return subject, html, text
+
+
 def booking_cancelled_to_customer(
     full_name: str,
     booking_id: str,

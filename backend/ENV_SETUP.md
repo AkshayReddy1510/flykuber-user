@@ -58,13 +58,14 @@ Set real SMTP credentials and notification addresses **only** in your local `.en
 | `OTP_EXPIRE_MINUTES` | Yes | `10` | Registration OTP lifetime |
 | `OTP_MAX_ATTEMPTS` | Yes | `5` | Max OTP verify attempts |
 | `OTP_RESEND_COOLDOWN_SECONDS` | Yes | `60` | Wait time before OTP resend |
-| `DEV_EXPOSE_OTP` | Dev only | `true` | If `true`, OTP may appear in API responses for local testing. Set `false` outside local dev |
+| `DEV_EXPOSE_OTP` | Dev only | `false` | If `true`, OTP may appear in API responses and incomplete SMTP silently skips send. Keep `false` on test/prod |
 
 ### What the team must supply
 
-- `SMTP_PASSWORD` and mailbox fields — without these, registration OTP email will not send
+- `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`, and `SMTP_FROM_EMAIL` — without these, registration OTP email will not send (API returns 503 when `DEV_EXPOSE_OTP=false`)
 - A strong `SECRET_KEY` for staging/production
 - Notification addresses in local `.env` (never commit them)
+- On **test/staging deploy**: copy the same SMTP_* values into the host env and restart the backend — local `.env` is not deployed automatically
 
 ### Sample `.env` (placeholders only)
 
@@ -88,7 +89,7 @@ ADMIN_EMAIL=
 OTP_EXPIRE_MINUTES=10
 OTP_MAX_ATTEMPTS=5
 OTP_RESEND_COOLDOWN_SECONDS=60
-DEV_EXPOSE_OTP=true
+DEV_EXPOSE_OTP=false
 ```
 
 ## Quick start (after `.env` is ready)
@@ -112,6 +113,8 @@ alembic upgrade head
 uvicorn app.main:app --reload --port 8000
 ```
 
+If an existing Postgres DB was created before admin shared columns (e.g. `packages.approval_status`) and startup fails with `UndefinedColumn`, either run `alembic upgrade head` or apply [`scripts/hotfix_approval_status.sql`](scripts/hotfix_approval_status.sql), then restart the API.
+
 ### 3. Frontend (port 5173)
 
 ```bash
@@ -129,3 +132,17 @@ npm run dev
 - Do not share real SMTP passwords in chat/email without a secure channel
 - Set `DEV_EXPOSE_OTP=false` outside local development
 - Change `SECRET_KEY` before any shared environment
+
+## Test and production (same code path)
+
+There is no test/prod branch in the app. Registration OTP, booking emails, and notifications all use the same SMTP username/password auth (`aiosmtplib`).
+
+On **test, staging, and production**:
+
+- Copy the same `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, `SMTP_USE_TLS` into the host environment (local `.env` is not deployed automatically)
+- Keep `DEV_EXPOSE_OTP=false` so incomplete SMTP fails loudly instead of skipping mail
+- Set `CORS_ORIGINS` to the real public site origin(s)
+- Use a strong unique `SECRET_KEY`
+- Set `SALES_EMAIL`, `RESERVATION_EMAIL`, and `ADMIN_EMAIL` to real mailboxes
+- Mail is always sent **From** `SMTP_FROM_EMAIL` (the authenticated mailbox). Sales/reservations personas use **Reply-To**. The From address should match the SMTP login (or an allowed alias) or providers such as Gmail will reject production sends
+- Confirm `/api/health` returns `"smtp_configured": true` after deploy

@@ -21,8 +21,8 @@ class Settings(BaseSettings):
     reservation_email: str = ""
     admin_email: str = ""
 
-    # OTP
-    dev_expose_otp: bool = True
+    # OTP — keep false so incomplete SMTP fails loudly on deploy; set true only for local skip/dev UI
+    dev_expose_otp: bool = False
     otp_expire_minutes: int = 10
     otp_max_attempts: int = 5
     otp_resend_cooldown_seconds: int = 60
@@ -33,7 +33,12 @@ class Settings(BaseSettings):
 
     @property
     def smtp_configured(self) -> bool:
-        return bool(self.smtp_host and self.smtp_username and self.smtp_password)
+        return bool(
+            self.smtp_host
+            and self.smtp_username
+            and self.smtp_password
+            and self.smtp_from_email
+        )
 
 
 settings = Settings()
