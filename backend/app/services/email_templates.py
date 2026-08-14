@@ -1,20 +1,30 @@
+from html import escape
+
+_PUBLIC_SITE_URL = "https://flykuber.com"
+
+
 def registration_otp(full_name: str, otp: str, expires_minutes: int) -> tuple[str, str, str]:
-    subject = "Your Fly Kuber verification code"
+    subject = "Your Fly Kuber sign-up code"
+    safe_name = escape(full_name)
     text = (
         f"Hello {full_name},\n\n"
-        f"Your verification code is: {otp}\n\n"
+        f"Your Fly Kuber sign-up code is: {otp}\n\n"
         f"This code expires in {expires_minutes} minutes.\n"
+        "Fly Kuber does not ask for your password by email.\n"
         "If you did not request this, you can ignore this email.\n\n"
+        f"{_PUBLIC_SITE_URL}\n"
         "— Fly Kuber"
     )
     html = f"""\
 <html>
   <body style="font-family: Georgia, serif; color: #1a1a1a; line-height: 1.5;">
-    <p>Hello {full_name},</p>
-    <p>Your Fly Kuber verification code is:</p>
-    <p style="font-size: 28px; letter-spacing: 6px; font-weight: bold;">{otp}</p>
+    <p>Hello {safe_name},</p>
+    <p>Your Fly Kuber sign-up code is:</p>
+    <p style="font-size: 28px; letter-spacing: 6px; font-weight: bold;">{escape(otp)}</p>
     <p>This code expires in {expires_minutes} minutes.</p>
+    <p>Fly Kuber does not ask for your password by email.</p>
     <p style="color: #666;">If you did not request this, you can ignore this email.</p>
+    <p><a href="{_PUBLIC_SITE_URL}">{_PUBLIC_SITE_URL}</a></p>
     <p>— Fly Kuber</p>
   </body>
 </html>

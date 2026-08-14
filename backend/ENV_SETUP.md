@@ -146,3 +146,32 @@ On **test, staging, and production**:
 - Set `SALES_EMAIL`, `RESERVATION_EMAIL`, and `ADMIN_EMAIL` to real mailboxes
 - Mail is always sent **From** `SMTP_FROM_EMAIL` (the authenticated mailbox). Sales/reservations personas use **Reply-To**. The From address should match the SMTP login (or an allowed alias) or providers such as Gmail will reject production sends
 - Confirm `/api/health` returns `"smtp_configured": true` after deploy
+
+## Live OTP inbox check
+
+Keep `DEV_EXPOSE_OTP=false`. Restart the backend after email-template or header changes so uvicorn is not serving old code. Frontend: http://localhost:5173 — API: http://localhost:8000.
+
+Unit tests (no live SMTP):
+
+```bash
+cd backend
+venv\Scripts\python.exe -m unittest tests.test_otp_email
+```
+
+Then send one real registration OTP:
+
+1. Use a Gmail address that is **not already registered** (a `+tag` alias is fine, e.g. `you+otp@gmail.com`)
+2. Open Register at http://localhost:5173/register, or call `POST /api/auth/register/send-otp`
+3. Confirm the API returns 200 with `"Verification code sent to your email"` and `"otp": null`
+4. Check Inbox **and** Spam for subject **Your Fly Kuber sign-up code**
+5. Open the message → **Show original**
+   - Need: `SPF: PASS`, `DKIM: PASS`, `DMARC: PASS`
+   - Headers should include `Date`, `Message-ID` ending in `@flykuber.com`, and `Reply-To: info@flykuber.com`
+
+If DMARC is FAIL or missing, add this TXT at `_dmarc.flykuber.com` before judging spam placement:
+
+```text
+v=DMARC1; p=none; rua=mailto:info@flykuber.com
+```
+
+Optional extra: admin dashboard **Send test email** uses the same SMTP stack but not the OTP template.
