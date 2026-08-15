@@ -1,6 +1,7 @@
 ﻿import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { submitContact } from '../api/contact'
+import { CONTACT } from '../data/contact'
 import HeroBanner from '../components/HeroBanner'
 import Button from '../components/Button'
 
@@ -51,11 +52,17 @@ export default function Contact() {
         <div className="rounded-xl border border-white/10 bg-card p-8">
           <h2 className="font-serif text-2xl text-gold">Contact Information</h2>
           <ul className="mt-6 space-y-4 text-sm text-muted">
-            <li><span className="text-white">Phone:</span> +91 98765 43210</li>
-            <li><span className="text-white">Info:</span> info@flykuber.com</li>
-            <li><span className="text-white">Sales:</span> sales@flykuber.com</li>
-            <li><span className="text-white">Reservations:</span> reservation@flykuber.com</li>
-            <li><span className="text-white">Hours:</span> Mon–Sat, 8 AM – 8 PM IST</li>
+            <li>
+              <span className="text-white">Phone:</span>{' '}
+              <a href={CONTACT.phoneHref} className="hover:text-gold">{CONTACT.phoneDisplay}</a>
+            </li>
+            <li><span className="text-white">Info:</span> {CONTACT.infoEmail}</li>
+            <li><span className="text-white">Sales:</span> {CONTACT.salesEmail}</li>
+            <li><span className="text-white">Reservations:</span> {CONTACT.reservationEmail}</li>
+            <li><span className="text-white">Office hours:</span> {CONTACT.hours}</li>
+            <li>
+              <span className="text-white">Location:</span> {CONTACT.address}
+            </li>
           </ul>
         </div>
         <form onSubmit={handleSubmit} className="rounded-xl border border-white/10 bg-cardAlt p-8">

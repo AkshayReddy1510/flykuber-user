@@ -51,9 +51,19 @@ export interface Booking {
   emergency_no?: string | null
   address_correspondence?: string | null
   additional_requirement?: string | null
+  full_charter?: boolean
   amount: number
   status: BookingStatus
   notes?: string | null
+  transaction_id?: string | null
+  bank_account_name?: string | null
+  bank_account_number?: string | null
+  bank_ifsc?: string | null
+  bank_name?: string | null
+  bank_branch?: string | null
+  upi_id?: string | null
+  deposit_amount?: number | null
+  balance_amount?: number | null
   passenger_details?: BookingPassenger[]
   created_at: string
 }
@@ -66,6 +76,7 @@ export interface BookingPassenger {
   gender: string
   age: string
   contact_no: string
+  photo_id_type: string
   aadhar_no: string
   date_of_birth: string
   address: string
@@ -121,6 +132,7 @@ export interface PassengerPayload {
   gender: string
   age: string
   contact_no: string
+  photo_id_type: string
   aadhar_no: string
   date_of_birth: string
   address: string
@@ -142,6 +154,7 @@ export interface CreateBookingPayload {
   emergency_no?: string
   address_correspondence: string
   additional_requirement?: string
+  full_charter?: boolean
   passenger_details: PassengerPayload[]
 }
 
@@ -159,4 +172,16 @@ export interface ForgotPasswordPayload {
 export interface ChangePasswordPayload {
   current_password: string
   new_password: string
+}
+
+export interface AppNotification {
+  id: number
+  user_id: number
+  title: string
+  body: string
+  event_type: string
+  booking_id: number | null
+  booking_code: string | null
+  read_at: string | null
+  created_at: string
 }

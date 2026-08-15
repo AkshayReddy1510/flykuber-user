@@ -11,15 +11,23 @@ from app.auth import generate_booking_id, get_current_user
 from app.config import settings
 from app.database import get_db
 from app.models import Booking, BookingPassenger, BookingStatus, Package, User
-from app.schemas import BookingCreate, BookingResponse, BookingStatusUpdate, BookingSummary
+from app.schemas import (
+    BookingCreate,
+    BookingResponse,
+    BookingStatusUpdate,
+    BookingSummary,
+    TransactionIdUpdate,
+)
 from app.services import email_templates
 from app.services.email import EmailSendError, send_email
+from app.services.notifications import create_notification, notify_admins
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
 WEIGHT_ALLOWANCE_KG_PER_PERSON = 75
+CHAR_DHAM_CHARTER_PRICE = 1260000
 _CHAR_DHAM_RE = re.compile(r"char\s*dha?m", re.I)
 _DO_DHAM_RE = re.compile(r"do\s*dha?m", re.I)
 _EK_DHAM_RE = re.compile(r"(ek|single)\s*dha?m", re.I)
@@ -102,6 +110,55 @@ async def _notify_sales_new_booking(
         logger.exception("Failed to notify sales of booking %s", booking_id)
 
 
+async def _notify_customer_booking_received(
+    full_name: str,
+    email: str,
+    booking_id: str,
+    package_name: str,
+    travel_date: str,
+    amount: int,
+) -> None:
+    subject, html, text = email_templates.booking_received_to_customer(
+        full_name,
+        booking_id,
+        package_name,
+        travel_date,
+        amount,
+        contact_email=settings.smtp_from_email,
+    )
+    try:
+        await send_email(email, subject, html, text)
+    except EmailSendError:
+        logger.exception("Failed to email booking receipt for %s", booking_id)
+
+
+async def _notify_admin_transaction_id(
+    booking_id: str,
+    customer_name: str,
+    customer_email: str,
+    transaction_id: str,
+    amount: int,
+    deposit_amount: int | None,
+) -> None:
+    subject, html, text = email_templates.transaction_id_to_admin(
+        booking_id,
+        customer_name,
+        customer_email,
+        transaction_id,
+        amount,
+        deposit_amount,
+    )
+    recipients = list(
+        dict.fromkeys(addr for addr in (settings.sales_email, settings.admin_email) if addr)
+    )
+    if not recipients:
+        return
+    try:
+        await send_email(recipients, subject, html, text, reply_to=settings.sales_email or None)
+    except EmailSendError:
+        logger.exception("Failed to email admins about UTR for %s", booking_id)
+
+
 async def _notify_customer_booking_cancelled(
     full_name: str,
     email: str,
@@ -134,10 +191,19 @@ async def create_booking(
         booking_id = generate_booking_id()
 
     passenger_count = payload.adults + payload.children + payload.infants
+    is_char_dham = bool(_CHAR_DHAM_RE.search(package.name))
+    is_ek_dham = package.name == "Ek Dham Same Day" or bool(_EK_DHAM_RE.search(package.name))
 
-    # Ek Dham Same Day is a flat full-charter rate (not per passenger).
-    if package.name == "Ek Dham Same Day":
+    if payload.full_charter and not is_char_dham:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Full charter pricing is only available for Char Dham packages",
+        )
+
+    if is_ek_dham:
         base_amount = package.price
+    elif payload.full_charter and is_char_dham:
+        base_amount = CHAR_DHAM_CHARTER_PRICE
     else:
         base_amount = package.price * passenger_count
 
@@ -175,6 +241,7 @@ async def create_booking(
         amount=amount,
         status=BookingStatus.REQUESTED.value,
         notes=notes,
+        full_charter=payload.full_charter,
     )
     db.add(booking)
     db.flush()
@@ -190,6 +257,7 @@ async def create_booking(
                 age=person.age,
                 contact_no=person.contact_no,
                 aadhar_no=person.aadhar_no,
+                photo_id_type=person.photo_id_type,
                 date_of_birth=person.date_of_birth,
                 address=person.address,
                 weight=person.weight,
@@ -199,6 +267,24 @@ async def create_booking(
     db.commit()
     booking = _booking_query(db).filter(Booking.id == booking.id).one()
     package_name = booking.package.name if booking.package else package.name
+    create_notification(
+        db,
+        user_id=current_user.id,
+        title="Booking request received",
+        body=f"We received booking {booking.booking_id} for {package_name}. Payment instructions will follow.",
+        event_type="booking_submitted",
+        booking_id=booking.id,
+        booking_code=booking.booking_id,
+    )
+    notify_admins(
+        db,
+        title="New booking request",
+        body=f"{current_user.full_name} submitted {booking.booking_id} ({package_name}).",
+        event_type="booking_submitted",
+        booking_id=booking.id,
+        booking_code=booking.booking_id,
+    )
+    db.commit()
     passenger_lines = [
         f"{p.sn}. {p.full_name} {p.last_name} | {p.gender} | Age {p.age} | Weight {p.weight}"
         for p in booking.passenger_details
@@ -216,6 +302,15 @@ async def create_booking(
         booking.traveler_name,
         booking.mobile_no,
         passenger_lines,
+    )
+    background_tasks.add_task(
+        _notify_customer_booking_received,
+        current_user.full_name,
+        current_user.email,
+        booking.booking_id,
+        package_name,
+        booking.travel_date.isoformat(),
+        booking.amount,
     )
     return _to_booking_response(booking)
 
@@ -303,6 +398,86 @@ def get_booking(
     )
     if booking is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found")
+    return _to_booking_response(booking)
+
+
+@router.patch("/by-code/{booking_code}/transaction-id", response_model=BookingResponse)
+async def submit_transaction_id_by_code(
+    booking_code: str,
+    payload: TransactionIdUpdate,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+    background_tasks: BackgroundTasks,
+):
+    booking = (
+        _booking_query(db)
+        .filter(Booking.booking_id == booking_code, Booking.user_id == current_user.id)
+        .first()
+    )
+    if booking is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found")
+    return await _apply_customer_transaction_id(booking, payload, db, current_user, background_tasks)
+
+
+@router.patch("/{booking_id}/transaction-id", response_model=BookingResponse)
+async def submit_transaction_id(
+    booking_id: int,
+    payload: TransactionIdUpdate,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+    background_tasks: BackgroundTasks,
+):
+    booking = (
+        _booking_query(db)
+        .filter(Booking.id == booking_id, Booking.user_id == current_user.id)
+        .first()
+    )
+    if booking is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found")
+    return await _apply_customer_transaction_id(booking, payload, db, current_user, background_tasks)
+
+
+async def _apply_customer_transaction_id(
+    booking: Booking,
+    payload: TransactionIdUpdate,
+    db: Session,
+    user: User,
+    background_tasks: BackgroundTasks,
+) -> BookingResponse:
+    if booking.status != BookingStatus.REQUESTED.value:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Transaction ID can only be submitted while the booking is requested",
+        )
+    if not booking.bank_account_number:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Wait for bank details before submitting a transaction ID",
+        )
+    txn = payload.transaction_id.strip()
+    if not txn:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Transaction ID is required")
+
+    booking.transaction_id = txn
+    notify_admins(
+        db,
+        title="Payment UTR submitted",
+        body=f"{user.full_name} submitted transaction ID {txn} for {booking.booking_id}.",
+        event_type="transaction_submitted",
+        booking_id=booking.id,
+        booking_code=booking.booking_id,
+    )
+    db.commit()
+    booking = _booking_query(db).filter(Booking.id == booking.id).one()
+    background_tasks.add_task(
+        _notify_admin_transaction_id,
+        booking.booking_id,
+        user.full_name,
+        user.email,
+        txn,
+        booking.amount,
+        booking.deposit_amount,
+    )
     return _to_booking_response(booking)
 
 

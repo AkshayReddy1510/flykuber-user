@@ -15,6 +15,19 @@ export interface PackageDetailContent {
   termsAndConditions: string[]
   inquiryOnly?: boolean
   charterPricing?: boolean
+  perPersonLabel?: boolean
+  listPrice?: number
+  charterPrice?: number
+}
+
+export const CHAR_DHAM_CHARTER_PRICE = 1260000
+
+export function formatInr(amount: number): string {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(amount)
 }
 
 /** Shared helicopter operator / service policies for heli packages. */
@@ -25,6 +38,7 @@ export const HELI_SERVICE_TERMS: string[] = [
   'VIP darshan is subject to temple and government rules and is not guaranteed by FlyKuber or the heli operator.',
   'Personal expenses, extra sightseeing, travel insurance, tips, and special poojas (e.g. Mahaabhishek, Rudrabhishek) are not included unless expressly agreed in the quote.',
   'Final itinerary, aircraft allocation, and hotel category are confirmed only after FlyKuber and the operating heli service accept the booking.',
+  'A 25% advance is payable to confirm the booking. The remaining 75% must be paid at least 15 days before departure.',
 ]
 
 const CHAR_DHAM_DETAILS: PackageDetailContent = {
@@ -109,8 +123,11 @@ const CHAR_DHAM_DETAILS: PackageDetailContent = {
     { place: 'Badrinath', stay: 'Hotel Dikesh Inn / similar' },
   ],
   priceNote:
-    '₹2,35,000 per person (all-inclusive, based on 6 passengers per helicopter, up to 75 kg body weight). Excess weight: ₹2,500/kg.',
+    'Offer ₹2,25,000 per person (was ₹2,35,000; all-inclusive, based on 6 passengers per helicopter, up to 75 kg body weight). Full charter ₹12,60,000 (up to 6 seats). Excess weight: ₹2,500/kg.',
   termsAndConditions: HELI_SERVICE_TERMS,
+  perPersonLabel: true,
+  listPrice: 235000,
+  charterPrice: CHAR_DHAM_CHARTER_PRICE,
 }
 
 const DO_DHAM_3N4D_DETAILS: PackageDetailContent = {
@@ -181,8 +198,10 @@ const DO_DHAM_3N4D_DETAILS: PackageDetailContent = {
     { place: 'Badrinath', stay: 'Hotel Dikesh Inn / similar' },
   ],
   priceNote:
-    '₹1,35,000 per person (all-inclusive, based on 6 passengers per helicopter, up to 75 kg body weight). Excess weight: ₹1,500/kg. Baggage: up to 5 kg soft duffel.',
+    'Offer ₹1,29,999 per person (was ₹1,35,000; all-inclusive, based on 6 passengers per helicopter, up to 75 kg body weight). Excess weight: ₹1,500/kg. Baggage: up to 5 kg soft duffel.',
   termsAndConditions: HELI_SERVICE_TERMS,
+  perPersonLabel: true,
+  listPrice: 135000,
 }
 
 const DO_DHAM_SAME_DAY_DETAILS: PackageDetailContent = {
@@ -239,8 +258,10 @@ const DO_DHAM_SAME_DAY_DETAILS: PackageDetailContent = {
   ],
   hotels: [],
   priceNote:
-    '₹1,25,000 per person (all-inclusive, based on 6 passengers per helicopter, up to 75 kg body weight). Excess weight: ₹1,500/kg. Baggage: up to 3 kg soft handbag/duffel.',
+    'Offer ₹1,20,000 per person (was ₹1,25,000; all-inclusive, based on 6 passengers per helicopter, up to 75 kg body weight). Excess weight: ₹1,500/kg. Baggage: up to 3 kg soft handbag/duffel.',
   termsAndConditions: HELI_SERVICE_TERMS,
+  perPersonLabel: true,
+  listPrice: 125000,
 }
 
 const EK_DHAM_SAME_DAY_DETAILS: PackageDetailContent = {
@@ -291,7 +312,7 @@ const EK_DHAM_SAME_DAY_DETAILS: PackageDetailContent = {
   ],
   hotels: [],
   priceNote:
-    '₹6,00,000 full charter (all-inclusive, up to 6 passengers / 450 kg total). Per-passenger guide weight ~75 kg with 3 kg baggage. Excess weight: ₹1,500/kg where applicable.',
+    '₹6,00,000 full charter (all-inclusive, 6 seats / up to 6 passengers / 450 kg total). Per-passenger guide weight ~75 kg with 3 kg baggage. Excess weight: ₹1,500/kg where applicable.',
   termsAndConditions: HELI_SERVICE_TERMS,
   charterPricing: true,
 }
@@ -325,9 +346,11 @@ const CUSTOM_PILGRIMAGE_DETAILS: PackageDetailContent = {
     'Extra stay due to weather, technical snag, or flying restrictions',
   ],
   hotels: [],
-  priceNote: 'Pricing on request — contact FlyKuber for a tailored quote.',
+  priceNote:
+    'Full charter on request (6 seats). Weight limitation: 75 kg per person (up to 450 kg total aircraft). Excess weight charged as applicable. Contact FlyKuber for a tailored quote.',
   termsAndConditions: HELI_SERVICE_TERMS,
   inquiryOnly: true,
+  charterPricing: true,
 }
 
 /** Extra detail content keyed by package name (from package documents). */
@@ -365,6 +388,11 @@ export function isInquiryOnlyPackage(pkg: { id: number; name: string }): boolean
 /** True when the package is priced as a flat full charter (not per passenger). */
 export function isCharterPricingPackage(pkg: { id: number; name: string }): boolean {
   return getPackageDetails(pkg)?.charterPricing === true
+}
+
+/** Char Dham can be booked per person or as a full charter. */
+export function allowsCharterChoice(pkg: { id: number; name: string }): boolean {
+  return Boolean(getPackageDetails(pkg)?.charterPrice)
 }
 
 const DO_DHAM_NAME_RE = /do\s*dha?m/i

@@ -3,9 +3,14 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from app.config import settings
 
-_connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
+_is_sqlite = settings.database_url.startswith("sqlite")
+_connect_args = {"check_same_thread": False} if _is_sqlite else {}
 engine = create_engine(settings.database_url, connect_args=_connect_args)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+# SQLite accepts 1/0; Postgres prefers true/false for BOOLEAN defaults.
+_BOOL_TRUE = "1" if _is_sqlite else "true"
+_BOOL_FALSE = "0" if _is_sqlite else "false"
 
 
 class Base(DeclarativeBase):
@@ -13,9 +18,7 @@ class Base(DeclarativeBase):
 
 
 def ensure_schema() -> None:
-    """Apply lightweight additive fixes for local SQLite when create_all cannot alter columns."""
-    if not settings.database_url.startswith("sqlite"):
-        return
+    """Apply lightweight additive column fixes when create_all cannot alter existing tables."""
     inspector = inspect(engine)
     tables = inspector.get_table_names()
     if "users" not in tables:
@@ -23,9 +26,9 @@ def ensure_schema() -> None:
 
     user_columns = {col["name"] for col in inspector.get_columns("users")}
     user_alters = [
-        ("email_verified", "BOOLEAN NOT NULL DEFAULT 1"),
+        ("email_verified", f"BOOLEAN NOT NULL DEFAULT {_BOOL_TRUE}"),
         ("role", "VARCHAR(20) NOT NULL DEFAULT 'customer'"),
-        ("is_active", "BOOLEAN NOT NULL DEFAULT 1"),
+        ("is_active", f"BOOLEAN NOT NULL DEFAULT {_BOOL_TRUE}"),
     ]
     missing_users = [(name, ddl) for name, ddl in user_alters if name not in user_columns]
     if missing_users:
@@ -79,12 +82,32 @@ def ensure_schema() -> None:
         ("additional_requirement", "TEXT"),
         ("payment_link", "VARCHAR(1000)"),
         ("transaction_id", "VARCHAR(255)"),
+        ("bank_account_name", "VARCHAR(255)"),
+        ("bank_account_number", "VARCHAR(50)"),
+        ("bank_ifsc", "VARCHAR(20)"),
+        ("bank_name", "VARCHAR(255)"),
+        ("bank_branch", "VARCHAR(255)"),
+        ("upi_id", "VARCHAR(100)"),
+        ("deposit_amount", "INTEGER"),
+        ("balance_amount", "INTEGER"),
+        ("full_charter", f"BOOLEAN NOT NULL DEFAULT {_BOOL_FALSE}"),
     ]
     missing = [(name, ddl) for name, ddl in booking_alters if name not in booking_columns]
     if missing:
         with engine.begin() as conn:
             for name, ddl in missing:
                 conn.execute(text(f"ALTER TABLE bookings ADD COLUMN {name} {ddl}"))
+
+    if "booking_passengers" in tables:
+        passenger_columns = {col["name"] for col in inspector.get_columns("booking_passengers")}
+        if "photo_id_type" not in passenger_columns:
+            with engine.begin() as conn:
+                conn.execute(
+                    text(
+                        "ALTER TABLE booking_passengers ADD COLUMN photo_id_type "
+                        "VARCHAR(50) NOT NULL DEFAULT 'Aadhar Card'"
+                    )
+                )
 
 
 def get_db():
