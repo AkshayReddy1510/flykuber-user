@@ -33,7 +33,7 @@ export default function BookingConfirmed() {
             <p className="mt-2"><span className="text-muted">Amount:</span> ₹{booking.amount.toLocaleString('en-IN')}</p>
             {booking.deposit_amount != null && (
               <p className="mt-2 text-muted">
-                Advance (25%): ₹{booking.deposit_amount.toLocaleString('en-IN')} · Remaining on or before check-in: ₹
+                Advance (25%): ₹{booking.deposit_amount.toLocaleString('en-IN')} · Remaining at least 15 days before departure: ₹
                 {(booking.balance_amount ?? 0).toLocaleString('en-IN')}
               </p>
             )}

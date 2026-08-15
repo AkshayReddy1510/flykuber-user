@@ -4,7 +4,10 @@ import { getPackages } from '../api/packages'
 import { createBooking } from '../api/bookings'
 import type { Package, PassengerPayload } from '../types'
 import {
+  allowsCharterChoice,
   computeWeightTotals,
+  formatInr,
+  getPackageDetails,
   isCharterPricingPackage,
   parseWeightKg,
   WEIGHT_ALLOWANCE_KG_PER_PERSON,
@@ -34,6 +37,37 @@ const inputClass =
 const labelClass = 'mb-1 block text-xs text-muted'
 const requiredMark = <span className="text-red-400">*</span>
 
+function splitLeadName(name: string): { full_name: string; last_name: string } {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return { full_name: '', last_name: '' }
+  if (parts.length === 1) return { full_name: parts[0], last_name: parts[0] }
+  return { full_name: parts[0], last_name: parts.slice(1).join(' ') }
+}
+
+function leadToPassenger(
+  lead: {
+    name: string
+    gender: string
+    mobileNo: string
+    photoIdType: string
+    photoIdNumber: string
+    address: string
+  },
+  existing: PassengerRow,
+): PassengerRow {
+  const { full_name, last_name } = splitLeadName(lead.name)
+  return {
+    ...existing,
+    full_name,
+    last_name,
+    gender: lead.gender,
+    contact_no: lead.mobileNo,
+    photo_id_type: lead.photoIdType,
+    aadhar_no: lead.photoIdNumber,
+    address: lead.address,
+  }
+}
+
 export default function Book() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -48,6 +82,7 @@ export default function Book() {
   const [adults, setAdults] = useState(1)
   const [children, setChildren] = useState(0)
   const [infants, setInfants] = useState(0)
+  const [fullCharter, setFullCharter] = useState(false)
 
   const [leadTravelerName, setLeadTravelerName] = useState('')
   const [photoIdType, setPhotoIdType] = useState(PHOTO_ID_OPTIONS[0])
@@ -80,6 +115,7 @@ export default function Book() {
   }, [packageParam, navigate])
 
   const totalGuests = adults + children + infants
+  const isSolo = totalGuests === 1
 
   useEffect(() => {
     const target = Math.max(1, totalGuests)
@@ -91,6 +127,33 @@ export default function Book() {
       return prev.slice(0, target)
     })
   }, [totalGuests])
+
+  useEffect(() => {
+    setPassengerRows((prev) => {
+      if (prev.length === 0) return prev
+      const nextFirst = leadToPassenger(
+        {
+          name: leadTravelerName,
+          gender,
+          mobileNo,
+          photoIdType,
+          photoIdNumber,
+          address: addressCorrespondence,
+        },
+        prev[0],
+      )
+      const same =
+        nextFirst.full_name === prev[0].full_name &&
+        nextFirst.last_name === prev[0].last_name &&
+        nextFirst.gender === prev[0].gender &&
+        nextFirst.contact_no === prev[0].contact_no &&
+        nextFirst.photo_id_type === prev[0].photo_id_type &&
+        nextFirst.aadhar_no === prev[0].aadhar_no &&
+        nextFirst.address === prev[0].address
+      if (same) return prev
+      return [nextFirst, ...prev.slice(1)]
+    })
+  }, [leadTravelerName, gender, mobileNo, photoIdType, photoIdNumber, addressCorrespondence])
 
   const updateCount = (kind: 'adults' | 'children' | 'infants', value: number) => {
     const next = Math.max(0, value)
@@ -129,6 +192,7 @@ export default function Book() {
     setAdults(1)
     setChildren(0)
     setInfants(0)
+    setFullCharter(false)
     setLeadTravelerName('')
     setPhotoIdType(PHOTO_ID_OPTIONS[0])
     setPhotoIdNumber('')
@@ -148,6 +212,13 @@ export default function Book() {
     if (!photoIdNumber.trim()) return 'Photo ID number is required.'
     if (!mobileNo.trim()) return 'Mobile number is required.'
     if (!addressCorrespondence.trim()) return 'Address for correspondence is required.'
+    if (isSolo) {
+      const row = passengerRows[0]
+      if (!row?.age.trim()) return 'Age is required.'
+      if (!row?.date_of_birth.trim()) return 'Date of birth is required.'
+      if (!row?.weight.trim()) return 'Weight is required.'
+      return null
+    }
     for (let i = 0; i < passengerRows.length; i += 1) {
       const row = passengerRows[i]
       if (!row.full_name.trim() || !row.last_name.trim()) {
@@ -177,6 +248,7 @@ export default function Book() {
     setLoading(true)
     setError('')
     try {
+      const charterChoice = allowsCharterChoice(selected)
       const booking = await createBooking({
         package_id: selected.id,
         tour_start_date: tourStartDate,
@@ -192,18 +264,35 @@ export default function Book() {
         emergency_no: emergencyNo.trim(),
         address_correspondence: addressCorrespondence.trim(),
         additional_requirement: additionalRequirement.trim(),
-        passenger_details: passengerRows.map((row) => ({
-          ...row,
-          full_name: row.full_name.trim(),
-          last_name: row.last_name.trim(),
-          age: row.age.trim(),
-          contact_no: row.contact_no.trim(),
-          aadhar_no: row.aadhar_no.trim(),
-          photo_id_type: row.photo_id_type,
-          date_of_birth: row.date_of_birth.trim(),
-          address: row.address.trim(),
-          weight: row.weight.trim(),
-        })),
+        full_charter: charterChoice ? fullCharter : false,
+        passenger_details: passengerRows.map((row, index) => {
+          const fromLead =
+            index === 0
+              ? leadToPassenger(
+                  {
+                    name: leadTravelerName,
+                    gender,
+                    mobileNo,
+                    photoIdType,
+                    photoIdNumber,
+                    address: addressCorrespondence,
+                  },
+                  row,
+                )
+              : row
+          return {
+            ...fromLead,
+            full_name: fromLead.full_name.trim(),
+            last_name: fromLead.last_name.trim(),
+            age: fromLead.age.trim(),
+            contact_no: fromLead.contact_no.trim(),
+            aadhar_no: fromLead.aadhar_no.trim(),
+            photo_id_type: fromLead.photo_id_type,
+            date_of_birth: fromLead.date_of_birth.trim(),
+            address: fromLead.address.trim(),
+            weight: fromLead.weight.trim(),
+          }
+        }),
       })
       navigate(`/book/confirmed/${booking.booking_id}`)
     } catch {
@@ -217,14 +306,24 @@ export default function Book() {
     return <div className="py-20 text-center text-muted">Loading booking form...</div>
   }
 
+  const details = getPackageDetails(selected)
   const charterPricing = isCharterPricingPackage(selected)
-  const baseAmount = charterPricing ? selected.price : selected.price * totalGuests
+  const charterChoice = allowsCharterChoice(selected)
+  const listPrice = details?.listPrice
+  const charterPrice = details?.charterPrice ?? 0
+  const baseAmount = charterPricing || (charterChoice && fullCharter)
+    ? (charterChoice && fullCharter ? charterPrice : selected.price)
+    : selected.price * totalGuests
   const weightTotals = computeWeightTotals(
     passengerRows.map((row) => row.weight),
     totalGuests,
     selected.name,
   )
   const amount = baseAmount + weightTotals.excessFee
+  const soloRow = passengerRows[0]
+  const soloKg = parseWeightKg(soloRow?.weight ?? '')
+  const soloExcess =
+    soloKg > WEIGHT_ALLOWANCE_KG_PER_PERSON ? soloKg - WEIGHT_ALLOWANCE_KG_PER_PERSON : 0
 
   return (
     <div>
@@ -258,6 +357,10 @@ export default function Book() {
                   the group (e.g. 4 guests = {4 * WEIGHT_ALLOWANCE_KG_PER_PERSON} kg total). Total excess
                   weight = total group weight minus allowed weight. Excess weight charges: Char Dham
                   packages ₹2,500 per kg; Do Dham and Ek Dham packages ₹1,500 per kg.
+                </li>
+                <li>
+                  A 25% advance is payable to confirm the booking. The remaining 75% must be paid at
+                  least 15 days before departure.
                 </li>
               </ul>
             </div>
@@ -304,6 +407,48 @@ export default function Book() {
                 />
               </div>
             </div>
+
+            {charterChoice && (
+              <div className="mt-6 rounded-lg border border-gold/30 bg-bg/60 p-4">
+                <p className={labelClass}>Pricing {requiredMark}</p>
+                <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                  <label className={`flex cursor-pointer items-start gap-3 rounded-md border px-3 py-3 ${!fullCharter ? 'border-gold bg-gold/10' : 'border-white/10'}`}>
+                    <input
+                      type="radio"
+                      name="pricingMode"
+                      checked={!fullCharter}
+                      onChange={() => setFullCharter(false)}
+                      className="mt-1"
+                    />
+                    <span>
+                      <span className="block text-sm text-white">Per person</span>
+                      <span className="mt-1 block text-sm text-gold">
+                        {listPrice != null && listPrice > selected.price && (
+                          <span className="mr-2 text-muted line-through">{formatInr(listPrice)}</span>
+                        )}
+                        {formatInr(selected.price)}
+                      </span>
+                    </span>
+                  </label>
+                  <label className={`flex cursor-pointer items-start gap-3 rounded-md border px-3 py-3 ${fullCharter ? 'border-gold bg-gold/10' : 'border-white/10'}`}>
+                    <input
+                      type="radio"
+                      name="pricingMode"
+                      checked={fullCharter}
+                      onChange={() => setFullCharter(true)}
+                      className="mt-1"
+                    />
+                    <span>
+                      <span className="block text-sm text-white">Full charter</span>
+                      <span className="mt-1 block text-sm text-gold">
+                        {formatInr(charterPrice)}
+                        <span className="ml-2 font-sans text-xs text-muted">(up to 6 seats)</span>
+                      </span>
+                    </span>
+                  </label>
+                </div>
+              </div>
+            )}
 
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="lg:col-span-2">
@@ -376,6 +521,44 @@ export default function Book() {
               </div>
             </div>
 
+            {isSolo && (
+              <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <label className={labelClass}>Age {requiredMark}</label>
+                  <input
+                    required
+                    value={soloRow?.age ?? ''}
+                    onChange={(e) => updatePassenger(0, 'age', e.target.value)}
+                    placeholder="Age"
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Date of Birth {requiredMark}</label>
+                  <input
+                    type="date"
+                    required
+                    value={soloRow?.date_of_birth ?? ''}
+                    onChange={(e) => updatePassenger(0, 'date_of_birth', e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Weight (kg) {requiredMark}</label>
+                  <input
+                    required
+                    value={soloRow?.weight ?? ''}
+                    onChange={(e) => updatePassenger(0, 'weight', e.target.value)}
+                    placeholder="Weight (kg)"
+                    className={inputClass}
+                  />
+                </div>
+                <div className="flex items-end pb-2 text-sm text-orange-300">
+                  Excess: {soloExcess > 0 ? `${soloExcess} kg` : '—'}
+                </div>
+              </div>
+            )}
+
             <div className="mt-8 grid gap-4 md:grid-cols-2">
               <div>
                 <label className={labelClass}>Address for Correspondence {requiredMark}</label>
@@ -409,130 +592,145 @@ export default function Book() {
               Note :- The passenger&apos;s name must match the name on the passport or valid government ID
             </p>
 
-            <div className="mt-4 overflow-x-auto">
-              <table className="min-w-[1400px] w-full border-collapse text-sm">
-                <thead>
-                  <tr className="bg-sky-800 text-left text-white">
-                    <th className="px-2 py-2">SN</th>
-                    <th className="px-2 py-2">Full Name</th>
-                    <th className="px-2 py-2">Last Name</th>
-                    <th className="px-2 py-2">M/F</th>
-                    <th className="px-2 py-2">Age</th>
-                    <th className="px-2 py-2">Contact No</th>
-                    <th className="px-2 py-2">Photo ID Type</th>
-                    <th className="px-2 py-2">Photo ID Number</th>
-                    <th className="px-2 py-2">Date of Birth</th>
-                    <th className="px-2 py-2">Address</th>
-                    <th className="px-2 py-2">Weight</th>
-                    <th className="px-2 py-2">Excess Weight</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {passengerRows.map((row, index) => {
-                    const kg = parseWeightKg(row.weight)
-                    const rowExcess =
-                      kg > WEIGHT_ALLOWANCE_KG_PER_PERSON
-                        ? kg - WEIGHT_ALLOWANCE_KG_PER_PERSON
-                        : 0
-                    return (
-                      <tr key={index} className="border-b border-white/10">
-                        <td className="px-2 py-2 text-muted">{index + 1}</td>
-                        <td className="px-1 py-2">
-                          <input
-                            value={row.full_name}
-                            onChange={(e) => updatePassenger(index, 'full_name', e.target.value)}
-                            placeholder="First Name"
-                            className={inputClass}
-                          />
-                        </td>
-                        <td className="px-1 py-2">
-                          <input
-                            value={row.last_name}
-                            onChange={(e) => updatePassenger(index, 'last_name', e.target.value)}
-                            placeholder="Last Name"
-                            className={inputClass}
-                          />
-                        </td>
-                        <td className="px-1 py-2">
-                          <select
-                            value={row.gender}
-                            onChange={(e) => updatePassenger(index, 'gender', e.target.value)}
-                            className={inputClass}
-                          >
-                            <option value="Male">Male</option>
-                            <option value="Female">Female</option>
-                          </select>
-                        </td>
-                        <td className="px-1 py-2">
-                          <input
-                            value={row.age}
-                            onChange={(e) => updatePassenger(index, 'age', e.target.value)}
-                            placeholder="Age"
-                            className={inputClass}
-                          />
-                        </td>
-                        <td className="px-1 py-2">
-                          <input
-                            value={row.contact_no}
-                            onChange={(e) => updatePassenger(index, 'contact_no', e.target.value)}
-                            placeholder="Contact No"
-                            className={inputClass}
-                          />
-                        </td>
-                        <td className="px-1 py-2">
-                          <select
-                            value={row.photo_id_type}
-                            onChange={(e) => updatePassenger(index, 'photo_id_type', e.target.value)}
-                            className={inputClass}
-                          >
-                            {PHOTO_ID_OPTIONS.map((opt) => (
-                              <option key={opt} value={opt}>{opt}</option>
-                            ))}
-                          </select>
-                        </td>
-                        <td className="px-1 py-2">
-                          <input
-                            value={row.aadhar_no}
-                            onChange={(e) => updatePassenger(index, 'aadhar_no', e.target.value)}
-                            placeholder="Photo ID number"
-                            className={inputClass}
-                          />
-                        </td>
-                        <td className="min-w-0 px-1 py-2">
-                          <input
-                            type="date"
-                            required
-                            value={row.date_of_birth}
-                            onChange={(e) => updatePassenger(index, 'date_of_birth', e.target.value)}
-                            className={inputClass}
-                          />
-                        </td>
-                        <td className="px-1 py-2">
-                          <input
-                            value={row.address}
-                            onChange={(e) => updatePassenger(index, 'address', e.target.value)}
-                            placeholder="Address"
-                            className={inputClass}
-                          />
-                        </td>
-                        <td className="px-1 py-2">
-                          <input
-                            required
-                            value={row.weight}
-                            onChange={(e) => updatePassenger(index, 'weight', e.target.value)}
-                            placeholder="Weight (kg)"
-                            className={inputClass}
-                          />
-                        </td>
-                        <td className="px-2 py-2 text-sm text-orange-300">
-                          {rowExcess > 0 ? `${rowExcess} kg` : '—'}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
+            {isSolo ? (
+              <p className="mt-4 rounded-lg border border-white/10 bg-bg/60 p-4 text-sm text-muted">
+                Booking for one person — your lead traveler details are used as the passenger list.
+                Add age, date of birth, and weight above. Use Add More People if others are travelling.
+              </p>
+            ) : (
+              <div className="mt-4 overflow-x-auto">
+                <table className="min-w-[1400px] w-full border-collapse text-sm">
+                  <thead>
+                    <tr className="bg-sky-800 text-left text-white">
+                      <th className="px-2 py-2">SN</th>
+                      <th className="px-2 py-2">Full Name</th>
+                      <th className="px-2 py-2">Last Name</th>
+                      <th className="px-2 py-2">M/F</th>
+                      <th className="px-2 py-2">Age</th>
+                      <th className="px-2 py-2">Contact No</th>
+                      <th className="px-2 py-2">Photo ID Type</th>
+                      <th className="px-2 py-2">Photo ID Number</th>
+                      <th className="px-2 py-2">Date of Birth</th>
+                      <th className="px-2 py-2">Address</th>
+                      <th className="px-2 py-2">Weight</th>
+                      <th className="px-2 py-2">Excess Weight</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {passengerRows.map((row, index) => {
+                      const kg = parseWeightKg(row.weight)
+                      const rowExcess =
+                        kg > WEIGHT_ALLOWANCE_KG_PER_PERSON
+                          ? kg - WEIGHT_ALLOWANCE_KG_PER_PERSON
+                          : 0
+                      const locked = index === 0
+                      return (
+                        <tr key={index} className="border-b border-white/10">
+                          <td className="px-2 py-2 text-muted">{index + 1}</td>
+                          <td className="px-1 py-2">
+                            <input
+                              value={row.full_name}
+                              readOnly={locked}
+                              onChange={(e) => updatePassenger(index, 'full_name', e.target.value)}
+                              placeholder="First Name"
+                              className={inputClass}
+                            />
+                          </td>
+                          <td className="px-1 py-2">
+                            <input
+                              value={row.last_name}
+                              readOnly={locked}
+                              onChange={(e) => updatePassenger(index, 'last_name', e.target.value)}
+                              placeholder="Last Name"
+                              className={inputClass}
+                            />
+                          </td>
+                          <td className="px-1 py-2">
+                            <select
+                              value={row.gender}
+                              disabled={locked}
+                              onChange={(e) => updatePassenger(index, 'gender', e.target.value)}
+                              className={inputClass}
+                            >
+                              <option value="Male">Male</option>
+                              <option value="Female">Female</option>
+                            </select>
+                          </td>
+                          <td className="px-1 py-2">
+                            <input
+                              value={row.age}
+                              onChange={(e) => updatePassenger(index, 'age', e.target.value)}
+                              placeholder="Age"
+                              className={inputClass}
+                            />
+                          </td>
+                          <td className="px-1 py-2">
+                            <input
+                              value={row.contact_no}
+                              readOnly={locked}
+                              onChange={(e) => updatePassenger(index, 'contact_no', e.target.value)}
+                              placeholder="Contact No"
+                              className={inputClass}
+                            />
+                          </td>
+                          <td className="px-1 py-2">
+                            <select
+                              value={row.photo_id_type}
+                              disabled={locked}
+                              onChange={(e) => updatePassenger(index, 'photo_id_type', e.target.value)}
+                              className={inputClass}
+                            >
+                              {PHOTO_ID_OPTIONS.map((opt) => (
+                                <option key={opt} value={opt}>{opt}</option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="px-1 py-2">
+                            <input
+                              value={row.aadhar_no}
+                              readOnly={locked}
+                              onChange={(e) => updatePassenger(index, 'aadhar_no', e.target.value)}
+                              placeholder="Photo ID number"
+                              className={inputClass}
+                            />
+                          </td>
+                          <td className="min-w-0 px-1 py-2">
+                            <input
+                              type="date"
+                              required
+                              value={row.date_of_birth}
+                              onChange={(e) => updatePassenger(index, 'date_of_birth', e.target.value)}
+                              className={inputClass}
+                            />
+                          </td>
+                          <td className="px-1 py-2">
+                            <input
+                              value={row.address}
+                              readOnly={locked}
+                              onChange={(e) => updatePassenger(index, 'address', e.target.value)}
+                              placeholder="Address"
+                              className={inputClass}
+                            />
+                          </td>
+                          <td className="px-1 py-2">
+                            <input
+                              required
+                              value={row.weight}
+                              onChange={(e) => updatePassenger(index, 'weight', e.target.value)}
+                              placeholder="Weight (kg)"
+                              className={inputClass}
+                            />
+                          </td>
+                          <td className="px-2 py-2 text-sm text-orange-300">
+                            {rowExcess > 0 ? `${rowExcess} kg` : '—'}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
             <div className="mt-4 flex flex-wrap gap-3">
               <button
@@ -599,7 +797,12 @@ export default function Book() {
               <p>
                 <span className="text-muted">Estimated total:</span>{' '}
                 <span className="text-gold">₹{amount.toLocaleString('en-IN')}</span>
-                {charterPricing && <span className="ml-2 text-xs text-muted">(full charter)</span>}
+                {(charterPricing || (charterChoice && fullCharter)) && (
+                  <span className="ml-2 text-xs text-muted">(full charter)</span>
+                )}
+                {charterChoice && !fullCharter && (
+                  <span className="ml-2 text-xs text-muted">(per person)</span>
+                )}
               </p>
             </div>
 

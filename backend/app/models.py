@@ -123,6 +123,7 @@ class Booking(Base):
     upi_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
     deposit_amount: Mapped[int | None] = mapped_column(Integer, nullable=True)
     balance_amount: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    full_charter: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     user: Mapped["User"] = relationship("User", back_populates="bookings")

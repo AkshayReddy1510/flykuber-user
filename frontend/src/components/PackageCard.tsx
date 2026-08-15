@@ -1,7 +1,8 @@
 ﻿import { Link } from 'react-router-dom'
 import type { Package } from '../types'
-import { isCharterPricingPackage, isInquiryOnlyPackage } from '../data/packageDetails'
+import { isInquiryOnlyPackage } from '../data/packageDetails'
 import Button from './Button'
+import PackagePriceLabel from './PackagePriceLabel'
 
 interface PackageCardProps {
   pkg: Package
@@ -10,12 +11,6 @@ interface PackageCardProps {
 
 export default function PackageCard({ pkg, showBook = true }: PackageCardProps) {
   const inquiryOnly = isInquiryOnlyPackage(pkg)
-  const charterPricing = isCharterPricingPackage(pkg)
-  const price = new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(pkg.price)
 
   return (
     <article className="overflow-hidden rounded-xl border border-white/10 bg-card transition hover:border-gold/40">
@@ -30,20 +25,17 @@ export default function PackageCard({ pkg, showBook = true }: PackageCardProps) 
           </div>
         </div>
       </Link>
-      <div className="flex items-center justify-between p-5 pt-5">
+      <div className="flex items-center justify-between gap-3 p-5 pt-5">
         <Link to={`/packages/${pkg.id}`} className="font-serif text-lg text-gold hover:underline">
-          {inquiryOnly ? 'On request' : price}
-          {!inquiryOnly && charterPricing && (
-            <span className="ml-2 font-sans text-xs font-normal text-muted">full charter</span>
-          )}
+          <PackagePriceLabel pkg={pkg} />
         </Link>
         {showBook && !inquiryOnly && (
-          <Button to={`/book?package=${pkg.id}`} variant="secondary" className="px-4 py-2 text-xs">
+          <Button to={`/book?package=${pkg.id}`} variant="secondary" className="shrink-0 px-4 py-2 text-xs">
             Book
           </Button>
         )}
         {showBook && inquiryOnly && (
-          <Button to={`/packages/${pkg.id}`} variant="secondary" className="px-4 py-2 text-xs">
+          <Button to={`/packages/${pkg.id}`} variant="secondary" className="shrink-0 px-4 py-2 text-xs">
             Details
           </Button>
         )}

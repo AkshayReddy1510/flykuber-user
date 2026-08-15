@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getPackage } from '../api/packages'
 import type { Package } from '../types'
-import { getPackageDetails, isCharterPricingPackage } from '../data/packageDetails'
+import { getPackageDetails } from '../data/packageDetails'
 import Button from '../components/Button'
+import PackagePriceLabel from '../components/PackagePriceLabel'
 
 export default function PackageDetail() {
   const { id } = useParams()
@@ -36,13 +37,7 @@ export default function PackageDetail() {
 
   const details = getPackageDetails(pkg)
   const inquiryOnly = details?.inquiryOnly === true
-  const charterPricing = isCharterPricingPackage(pkg)
   const contactHref = `/contact?package=${encodeURIComponent(pkg.name)}`
-  const price = new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(pkg.price)
 
   return (
     <div>
@@ -57,10 +52,7 @@ export default function PackageDetail() {
             <span className="rounded bg-cardAlt px-3 py-1 text-gold">{pkg.duration}</span>
             <span className="rounded bg-cardAlt px-3 py-1 text-gold">{pkg.capacity} seats</span>
             <span className="font-serif text-xl text-gold">
-              {inquiryOnly ? 'On request' : price}
-              {!inquiryOnly && charterPricing && (
-                <span className="ml-2 font-sans text-sm font-normal text-muted">full charter</span>
-              )}
+              <PackagePriceLabel pkg={pkg} details={details} />
             </span>
           </div>
           <div className="mt-6">

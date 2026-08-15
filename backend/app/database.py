@@ -90,6 +90,7 @@ def ensure_schema() -> None:
         ("upi_id", "VARCHAR(100)"),
         ("deposit_amount", "INTEGER"),
         ("balance_amount", "INTEGER"),
+        ("full_charter", f"BOOLEAN NOT NULL DEFAULT {_BOOL_FALSE}"),
     ]
     missing = [(name, ddl) for name, ddl in booking_alters if name not in booking_columns]
     if missing:

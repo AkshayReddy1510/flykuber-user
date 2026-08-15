@@ -149,6 +149,7 @@ class BookingCreate(BaseModel):
     emergency_no: str = ""
     address_correspondence: str = Field(min_length=1)
     additional_requirement: str = ""
+    full_charter: bool = False
     passenger_details: list[PassengerCreate] = Field(min_length=1)
 
     @model_validator(mode="after")
@@ -201,6 +202,7 @@ class BookingResponse(BaseModel):
     upi_id: str | None = None
     deposit_amount: int | None = None
     balance_amount: int | None = None
+    full_charter: bool = False
     passenger_details: list[PassengerResponse] = []
     created_at: datetime
 

@@ -50,7 +50,7 @@ function PaymentPanel({
       <p className="font-medium text-gold">Advance payment (25%)</p>
       <p className="mt-1 text-muted">
         Package total ₹{booking.amount.toLocaleString('en-IN')} · Pay now ₹
-        {(booking.deposit_amount ?? 0).toLocaleString('en-IN')} · Remaining on or before check-in ₹
+        {(booking.deposit_amount ?? 0).toLocaleString('en-IN')} · Remaining at least 15 days before departure ₹
         {(booking.balance_amount ?? 0).toLocaleString('en-IN')}
       </p>
       <dl className="mt-3 grid gap-1 text-xs text-muted sm:grid-cols-2">

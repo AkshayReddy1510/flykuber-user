@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 WEIGHT_ALLOWANCE_KG_PER_PERSON = 75
+CHAR_DHAM_CHARTER_PRICE = 1260000
 _CHAR_DHAM_RE = re.compile(r"char\s*dha?m", re.I)
 _DO_DHAM_RE = re.compile(r"do\s*dha?m", re.I)
 _EK_DHAM_RE = re.compile(r"(ek|single)\s*dha?m", re.I)
@@ -190,10 +191,19 @@ async def create_booking(
         booking_id = generate_booking_id()
 
     passenger_count = payload.adults + payload.children + payload.infants
+    is_char_dham = bool(_CHAR_DHAM_RE.search(package.name))
+    is_ek_dham = package.name == "Ek Dham Same Day" or bool(_EK_DHAM_RE.search(package.name))
 
-    # Ek Dham Same Day is a flat full-charter rate (not per passenger).
-    if package.name == "Ek Dham Same Day":
+    if payload.full_charter and not is_char_dham:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Full charter pricing is only available for Char Dham packages",
+        )
+
+    if is_ek_dham:
         base_amount = package.price
+    elif payload.full_charter and is_char_dham:
+        base_amount = CHAR_DHAM_CHARTER_PRICE
     else:
         base_amount = package.price * passenger_count
 
@@ -231,6 +241,7 @@ async def create_booking(
         amount=amount,
         status=BookingStatus.REQUESTED.value,
         notes=notes,
+        full_charter=payload.full_charter,
     )
     db.add(booking)
     db.flush()

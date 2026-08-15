@@ -51,6 +51,7 @@ export interface Booking {
   emergency_no?: string | null
   address_correspondence?: string | null
   additional_requirement?: string | null
+  full_charter?: boolean
   amount: number
   status: BookingStatus
   notes?: string | null
@@ -153,6 +154,7 @@ export interface CreateBookingPayload {
   emergency_no?: string
   address_correspondence: string
   additional_requirement?: string
+  full_charter?: boolean
   passenger_details: PassengerPayload[]
 }
 
